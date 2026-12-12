@@ -1,0 +1,13 @@
+{
+  "name": "Time-delay systems lab",
+  "short_name": "Delay lab",
+  "description": "Interactive lab for delay differential equations: simulation, characteristic roots, stability charts, bifurcation diagrams and Lyapunov exponents.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#141517",
+  "theme_color": "#ff4f00",
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

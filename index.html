@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time-delay systems lab</title>
+<meta name="claude:search" content="An interactive lab for delay differential equations. Type a system with delays, parameters and a history function, then explore time series, delay-embedded phase portraits, characteristic roots, stability margins, stability charts, bifurcation diagrams, Lyapunov exponents and power spectra. Includes classic examples such as Mackey–Glass, Hutchinson's delayed logistic equation and delayed feedback oscillators. Styled like a precision instrument in aluminium grey with orange accents.">
+<meta name="description" content="Interactive lab for delay differential equations: simulation, characteristic roots, stability charts, bifurcation diagrams and Lyapunov exponents.">
+<meta name="theme-color" content="#ff4f00">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="pal" hidden><i data-k="ink" style="color:var(--ink)"></i><i data-k="mute" style="color:var(--mute)"></i><i data-k="line" style="color:var(--line)"></i><i data-k="grid" style="color:var(--grid)"></i><i data-k="panel" style="color:var(--panel)"></i><i data-k="acc" style="color:var(--acc)"></i><i data-k="blue" style="color:var(--blue)"></i><i data-k="mag" style="color:var(--mag)"></i><i data-k="gray" style="color:var(--gray)"></i></div>
+
+<header class="wrap">
+  <h1>Time-delay systems lab</h1>
+  <p class="lede">Write a delay differential equation and its history, then follow it from simulation to characteristic roots, stability margins, stability charts, bifurcations and Lyapunov exponents.</p>
+</header>
+
+<main class="wrap app">
+  <aside>
+    <section class="panel" id="pbox">
+      <label class="f" for="preset" style="margin-top:0">Example system</label>
+      <select id="preset"></select>
+      <div id="pnote" class="note"></div>
+    </section>
+    <section class="panel">
+      <h2>Model</h2>
+      <label class="f" for="eq">Equations <small>one per line, e.g. x' = -x(t-tau)</small></label>
+      <textarea id="eq" rows="3" spellcheck="false"></textarea>
+      <label class="f" for="par">Parameters <small>name = value [min, max]</small></label>
+      <textarea id="par" rows="4" spellcheck="false"></textarea>
+      <label class="f" for="hist">History for t ≤ 0 <small>x = expression in t</small></label>
+      <textarea id="hist" rows="2" spellcheck="false"></textarea>
+      <div class="ctl">
+        <label>Step h<input id="h" type="number" step="any" min="0"></label>
+        <label>Time span T<input id="T" type="number" step="any" min="0"></label>
+      </div>
+      <button class="go" id="apply">Apply model</button> <span class="cap">or Ctrl+Enter</span>
+      <div id="err" class="err" role="alert"></div>
+    </section>
+    <section class="panel">
+      <h2>Parameters</h2>
+      <div id="sliders"></div>
+    </section>
+    <section class="panel">
+      <h2>Equilibria and linearization</h2>
+      <div id="eqlist"></div>
+      <div id="lin"></div>
+    </section>
+  </aside>
+
+  <section class="work">
+    <div class="ro" id="ro"></div>
+    <div class="job" id="job"><span id="jobt"></span><div class="bar"><i id="jobb"></i></div><button id="jobx">Cancel</button></div>
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button role="tab" data-t="series">Time series</button>
+      <button role="tab" data-t="spectrum">Spectrum &amp; margins</button>
+      <button role="tab" data-t="chart">Stability chart</button>
+      <button role="tab" data-t="bifurcation">Bifurcation</button>
+      <button role="tab" data-t="lyapunov">Lyapunov &amp; spectra</button>
+      <button role="tab" data-t="notes">Theory notes</button>
+    </nav>
+
+    <div class="view panel" id="v-series">
+      <div id="p-ts" class="plot"></div>
+      <p class="cap" id="ts-cap"></p>
+      <div class="two">
+        <div>
+          <h3>Phase portrait</h3>
+          <div class="ctl">
+            <label>Horizontal<select id="phx"></select></label>
+            <label>Vertical<select id="phy"></select></label>
+            <label>Drop first<select id="trans"><option value="0">0%</option><option value="0.25">25%</option><option value="0.5" selected>50%</option><option value="0.75">75%</option></select></label>
+          </div>
+          <div id="p-ph" class="plot sm"></div>
+        </div>
+        <div>
+          <h3>Delay embedding in 3D</h3>
+          <div class="ctl">
+            <label>Variable<select id="e3v"></select></label>
+            <label>Lag<input id="e3l" type="number" step="any" min="0"></label>
+          </div>
+          <div id="p-3d" class="plot sm"></div>
+          <p class="cap">Coordinates (x(t), x(t−lag), x(t−2·lag)). Drag to rotate.</p>
+        </div>
+      </div>
+      <details class="about"><summary>About this view</summary><div>
+        <p>A delay equation needs a whole <em>history function</em> on [−τ<sub>max</sub>, 0], not just an initial point; it is drawn dashed left of t = 0. The solver is a fixed-step fourth-order Runge–Kutta scheme (the method of steps) with cubic Hermite interpolation of the stored solution for delayed values. The step is capped at the smallest delay.</p>
+        <p>The phase portrait can plot a variable against its own delayed copy, x(t) vs x(t−τ). For a scalar equation this is the natural "phase plane": the state is infinite-dimensional, but projections like this one reveal limit cycles and strange attractors. The 3D delay embedding uses the same idea (Takens-style reconstruction).</p>
+        <p>The classification under the plot is a heuristic based on the peaks of the first variable over the second half of the run. Confirm chaos with the Lyapunov tab.</p>
+        <p>Plots: drag a box to zoom, double-click to reset, hover to read values.</p>
+      </div></details>
+    </div>
+
+    <div class="view panel" id="v-spectrum" hidden>
+      <div class="two">
+        <div>
+          <h3 style="margin-top:0">Characteristic roots at the selected equilibrium</h3>
+          <div id="p-roots" class="plot sm"></div>
+          <p class="cap">Filled: refined by Newton's method on det Δ(λ) = 0. Hollow: raw pseudospectral eigenvalues (less accurate far from the imaginary axis).</p>
+        </div>
+        <div>
+          <h3 style="margin-top:0">Leading roots</h3>
+          <div class="ctl"><label>Chebyshev nodes N<input id="specN" type="number" min="8" max="120" step="1" value="40"></label></div>
+          <div class="scroll"><table id="roots-t"></table></div>
+        </div>
+      </div>
+      <h3>Stability margin scan</h3>
+      <p class="cap">Follows the selected equilibrium as one parameter varies and records the rightmost root. Sign changes of Re λ are located by bisection: these are the stability boundaries (Hopf when ω ≠ 0, fold or pitchfork-type when ω = 0).</p>
+      <div class="ctl">
+        <label>Parameter<select id="scP"></select></label>
+        <label>From<input id="scA" type="number" step="any"></label>
+        <label>To<input id="scB" type="number" step="any"></label>
+        <label>Samples<input id="scK" type="number" min="10" max="2000" step="1" value="200"></label>
+        <button class="go" id="scGo">Scan</button>
+      </div>
+      <div id="sc-res" class="msg"></div>
+      <div class="two">
+        <div><div id="p-scan" class="plot sm"></div><p class="cap">Spectral abscissa: the largest Re λ, against the parameter.</p></div>
+        <div><div id="p-locus" class="plot sm"></div><p class="cap">Root locus: leading roots coloured from blue (start of range) to orange (end).</p></div>
+      </div>
+      <details class="about"><summary>About this view</summary><div>
+        <p>Linearizing ẋ = f(x(t), x(t−τ<sub>1</sub>), …) at an equilibrium x* gives ẏ = A y(t) + Σ B<sub>k</sub> y(t−τ<sub>k</sub>). Exponential solutions e<sup>λt</sup>v exist exactly when</p>
+        <p class="eqn">det Δ(λ) = det(λI − A − Σ B<sub>k</sub> e<sup>−λτ<sub>k</sub></sup>) = 0.</p>
+        <p>This transcendental equation has infinitely many roots, but only finitely many in any right half-plane. The equilibrium is asymptotically stable when every root has Re λ &lt; 0. Stability can change only when roots cross the imaginary axis: at λ = 0 (a real crossing) or at λ = ±iω (a Hopf bifurcation, which typically creates oscillations of period near 2π/ω).</p>
+        <p>The roots are computed by pseudospectral discretization of the solution operator's infinitesimal generator on N+1 Chebyshev nodes (Breda, Maset &amp; Vermiglio, 2005). The rightmost roots converge very fast in N; each is then polished by Newton's method on det Δ(λ). If the table changes when you raise N, the earlier value was not converged.</p>
+        <p>The <em>stability margin</em> is the distance from the current parameter value to the nearest boundary. When the parameter is a delay this is the <em>delay margin</em>: how much extra delay the loop tolerates.</p>
+      </div></details>
+    </div>
+
+    <div class="view panel" id="v-chart" hidden>
+      <div class="ctl">
+        <label>Horizontal parameter<select id="chX"></select></label>
+        <label>From<input id="chX0" type="number" step="any"></label>
+        <label>To<input id="chX1" type="number" step="any"></label>
+        <label>Vertical parameter<select id="chY"></select></label>
+        <label>From<input id="chY0" type="number" step="any"></label>
+        <label>To<input id="chY1" type="number" step="any"></label>
+        <label>Grid<select id="chR"><option>30</option><option selected>50</option><option>80</option><option>120</option></select></label>
+        <label>Nodes N<input id="chN" type="number" min="8" max="80" step="1" value="24"></label>
+        <button class="go" id="chGo">Compute chart</button>
+      </div>
+      <div id="p-chart" class="plot"></div>
+      <div class="key"><span><i style="background:var(--blue)"></i>stable: all roots have Re λ &lt; 0</span><span><i style="background:var(--acc)"></i>unstable</span><span><i style="background:var(--ink);height:3px;vertical-align:3px"></i>boundary Re λ = 0</span><span>+ current parameters · click to move there</span></div>
+      <div id="ch-res" class="msg"></div>
+      <details class="about"><summary>About this view</summary><div>
+        <p>Each cell follows the selected equilibrium (by continuation from its neighbour) and colours it by the real part of the rightmost characteristic root; colour intensity grows with |Re λ|. The black curve, where Re λ = 0, is the stability boundary.</p>
+        <p>For a single delay this reproduces the classical <em>D-subdivision</em> picture: the boundary consists of curves on which det Δ(iω) = 0 for some ω ≥ 0. For ẋ = a x + b x(t−τ), Hayes' theorem says the zero solution is stable for every τ when a &lt; −|b|. When b &lt; −|a| it is stable only for τ below τ* = arccos(−a/b)/√(b² − a²). Try the "Linear scalar" example with axes a and b, then b and τ.</p>
+        <p>Hover a cell to read Re λ and the crossing frequency ω of the leading root. Cells where no equilibrium was found are grey.</p>
+      </div></details>
+    </div>
+
+    <div class="view panel" id="v-bifurcation" hidden>
+      <div class="ctl">
+        <label>Parameter<select id="bfP"></select></label>
+        <label>From<input id="bfA" type="number" step="any"></label>
+        <label>To<input id="bfB" type="number" step="any"></label>
+        <label>Samples<input id="bfK" type="number" min="10" max="1000" step="1" value="150"></label>
+        <label>Variable<select id="bfV"></select></label>
+        <label>Transient<input id="bfTr" type="number" step="any" min="0"></label>
+        <label>Record<input id="bfRec" type="number" step="any" min="0"></label>
+        <label>Plot<select id="bfE"><option value="max">maxima</option><option value="min">minima</option><option value="both">both</option></select></label>
+        <label class="ck"><input type="checkbox" id="bfW" checked>Warm start</label>
+        <label class="ck"><input type="checkbox" id="bfEq" checked>Equilibrium branch</label>
+        <label class="ck"><input type="checkbox" id="bfL">Largest Lyapunov exp.</label>
+        <button class="go" id="bfGo">Compute diagram</button>
+      </div>
+      <div id="p-bif" class="plot"></div>
+      <div class="key"><span><i style="background:var(--ink)"></i>local extrema of the attractor</span><span><i style="background:var(--blue);height:3px;vertical-align:3px"></i>stable equilibrium</span><span><i style="background:var(--gray);height:3px;vertical-align:3px"></i>unstable equilibrium (dashed)</span><span>click to set the parameter</span></div>
+      <div id="bf-res" class="msg"></div>
+      <div id="bf-l" hidden><h3>Largest Lyapunov exponent</h3><div id="p-bifl" class="plot sm"></div></div>
+      <details class="about"><summary>About this view</summary><div>
+        <p>A brute-force orbit diagram: for each parameter value the system is integrated past the transient, then every local maximum (or minimum) of the chosen variable is plotted. One dot means a simple periodic orbit; two dots mean period two; a vertical smear means chaotic or quasi-periodic motion. Equilibria show as a single point on the equilibrium branch.</p>
+        <p>With warm start on, each run starts from the final segment of the previous one, so you follow one attractor and can see hysteresis by sweeping in the opposite direction (swap From and To). Unstable periodic orbits do not appear: tracking them needs numerical continuation, as in DDE-BIFTOOL.</p>
+        <p>The equilibrium branch is solid where the linearization is stable and dashed where it is not; Hopf points (ω ≠ 0) are marked where the line changes.</p>
+      </div></details>
+    </div>
+
+    <div class="view panel" id="v-lyapunov" hidden>
+      <h3 style="margin-top:0">Lyapunov spectrum</h3>
+      <div class="ctl">
+        <label>Exponents<input id="lyK" type="number" min="1" max="8" step="1" value="3"></label>
+        <label>Transient<input id="lyTr" type="number" step="any" min="0"></label>
+        <label>Duration<input id="lyT" type="number" step="any" min="0"></label>
+        <label>Renormalize every<input id="lyR" type="number" step="any" min="0"></label>
+        <button class="go" id="lyGo">Compute exponents</button>
+      </div>
+      <div id="ly-res"></div>
+      <div id="p-lyc" class="plot sm"></div>
+      <p class="cap">Running estimates of each exponent against integration time; they should flatten out.</p>
+      <h3>Power spectrum</h3>
+      <div class="ctl">
+        <label>Variable<select id="psV"></select></label>
+        <label>Record length<input id="psT" type="number" step="any" min="0"></label>
+        <button class="go" id="psGo">Compute spectrum</button>
+      </div>
+      <div id="ps-res" class="msg"></div>
+      <div id="p-ps" class="plot sm"></div>
+      <details class="about"><summary>About this view</summary><div>
+        <p>A delay equation's state is the function segment x<sub>t</sub> on [t−τ, t], so it has infinitely many Lyapunov exponents. The leading ones are estimated with Benettin's method: k nearby copies of the trajectory are integrated alongside it. Their separation vectors, discretized over the whole history buffer, are re-orthonormalized by Gram–Schmidt every renormalization interval, and the logarithms of the stretching factors are averaged.</p>
+        <p>Reading the result: λ<sub>1</sub> &lt; 0 means a stable equilibrium (the exponents then match the real parts of the rightmost characteristic roots). λ<sub>1</sub> ≈ 0 means a periodic orbit. λ<sub>1</sub> &gt; 0 together with λ<sub>2</sub> ≈ 0 means chaos. The Kaplan–Yorke dimension D<sub>KY</sub> = j + (λ<sub>1</sub>+…+λ<sub>j</sub>)/|λ<sub>j+1</sub>| estimates the attractor's dimension; Farmer (1982) used Mackey–Glass to show it grows with the delay.</p>
+        <p>The power spectrum is a Hann-windowed FFT of the recorded signal. A periodic orbit gives sharp lines at its frequency and harmonics; chaos gives a broadband spectrum. The dashed line marks ω/2π from the rightmost root, which predicts the oscillation frequency near a Hopf bifurcation.</p>
+      </div></details>
+    </div>
+
+    <div class="view panel" id="v-notes" hidden>
+      <article>
+        <h3 style="margin-top:0">Delays make dynamics infinite-dimensional</h3>
+        <p>In ẋ(t) = f(x(t), x(t−τ)) the future depends on the past interval [t−τ, t], so the state is a function segment, not a point. The initial value is a history function φ on [−τ, 0]. Even a scalar equation can therefore oscillate (impossible for a scalar ODE) or be chaotic (needing at least three dimensions in an ODE). The method of steps solves it on [0, τ], then [τ, 2τ], and so on, each time feeding in the known past.</p>
+        <h3>Linear stability and the characteristic equation</h3>
+        <p>At an equilibrium x*, the linearization ẏ = A y(t) + Σ B<sub>k</sub> y(t−τ<sub>k</sub>) has solutions e<sup>λt</sup>v whenever det(λI − A − Σ B<sub>k</sub>e<sup>−λτ<sub>k</sub></sup>) = 0. This quasi-polynomial has infinitely many roots, but for retarded equations only finitely many lie to the right of any vertical line. Stability is decided by the rightmost root (the spectral abscissa), as for ODEs.</p>
+        <h3>How stability is lost: crossings and D-subdivision</h3>
+        <p>As a parameter moves, roots move continuously and can only enter the right half-plane across the imaginary axis. Setting λ = iω and splitting into real and imaginary parts gives the crossing curves that divide parameter space into regions with a fixed number of unstable roots (the D-subdivision method). For the delayed logistic (Hutchinson) equation the positive equilibrium is stable exactly when rτ &lt; π/2, with oscillations of period near 4τ beyond it. Several crossing frequencies can produce <em>stability switches</em>: as τ grows the system can lose and regain stability several times before staying unstable (Cooke &amp; Grossman, 1982).</p>
+        <h3>Beyond the Hopf point</h3>
+        <p>A Hopf bifurcation creates a periodic orbit. Further along, many delay systems go through period doubling, torus bifurcations and chaos; Mackey–Glass is the textbook case. Large delays relative to the system's internal time scale make the dynamics increasingly high-dimensional.</p>
+        <h3>Methods used here</h3>
+        <p>Simulation: fixed-step RK4 with dense output by cubic Hermite interpolation and a ring buffer of the last τ<sub>max</sub>. Equilibria: Newton's method from several seeds. Linearization: central finite differences. Spectrum: pseudospectral collocation of the infinitesimal generator on Chebyshev nodes, a Hessenberg QR eigenvalue solver, and Newton refinement on the characteristic determinant. Bifurcation diagrams: brute-force sweeps with optional warm start. Lyapunov exponents: Benettin's method with Gram–Schmidt on the discretized history buffer.</p>
+        <p>Supported input: autonomous or non-autonomous systems with constant, discrete delays written as x(t − expression of parameters). Equilibria and spectra need an autonomous system (no explicit t). State-dependent and distributed delays are not supported.</p>
+        <h3>Further reading</h3>
+        <p>J. K. Hale &amp; S. M. Verduyn Lunel, <em>Introduction to Functional Differential Equations</em>, Springer, 1993. · H. Smith, <em>An Introduction to Delay Differential Equations with Applications to the Life Sciences</em>, Springer, 2011. · T. Erneux, <em>Applied Delay Differential Equations</em>, Springer, 2009. · W. Michiels &amp; S.-I. Niculescu, <em>Stability, Control, and Computation for Time-Delay Systems</em>, SIAM, 2014. · M. C. Mackey &amp; L. Glass, Oscillation and chaos in physiological control systems, <em>Science</em> 197 (1977). · J. D. Farmer, Chaotic attractors of an infinite-dimensional dynamical system, <em>Physica D</em> 4 (1982). · D. Breda, S. Maset &amp; R. Vermiglio, Pseudospectral differencing methods for characteristic roots of delay differential equations, <em>SIAM J. Sci. Comput.</em> 27 (2005). · K. Engelborghs, T. Luzyanina &amp; D. Roose, Numerical bifurcation analysis of delay differential equations using DDE-BIFTOOL, <em>ACM TOMS</em> 28 (2002).</p>
+      </article>
+    </div>
+  </section>
+</main>
+
+<script src="js/app.js"></script>
+</body>
+</html>
